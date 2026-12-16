@@ -1,19 +1,7 @@
-"""CEL-Net rounds with a counterfactual for every oracle (CE) update.
-
-Runs the CEL-Net training loop (run_experiment in src/celnet/experiment.py, non-POM strategies) with CEL-Net's own
-data, models, pairing, optimizer registry and train functions. The only additions:
-  * before each oracle CE epoch, the student is copied (weights and optimizer state) and trained one KD epoch from its
-    best peer instead (the most accurate other learner at the start of the round); that copy is then discarded,
-  * val accuracy and val loss are logged before and after every update (CE and KD).
-The final ensemble-to-student distillation and the plots of run_experiment are skipped.
-
-Note: the counterfactual epoch consumes one pass of the training loader, so later data orders differ from a run
-without it; the real updates are otherwise unchanged.
-"""
+"""Experiment 1B: all-learner objective interventions before selected rounds."""
 from __future__ import annotations
 
 import argparse
-from probe_all import probe_all
 import copy
 import sys
 from pathlib import Path
@@ -23,6 +11,7 @@ import torch.nn.functional as F
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
+from probe_all import probe_all
 from src.celnet.config import ExperimentConfig, load_config_file
 from src.celnet.data import cifar_dataset, noisy_loader, split_validation_set_kfold
 from src.celnet.metrics import ensemble_accuracy
@@ -96,6 +85,13 @@ def main():
 
     train_loader, val_loader, test_loader = cifar_dataset(
         batch_size=cfg.batch_size, seed=cfg.run_seed, num_workers=cfg.num_workers, root=cfg.data_root)
+    # Reserve half of the original validation set for independent diagnostics.
+    from torch.utils.data import DataLoader, random_split
+    n = len(val_loader.dataset)
+    pairing_set, diagnostic_set = random_split(val_loader.dataset, [n//2, n-n//2],
+        generator=torch.Generator().manual_seed(cfg.run_seed + 10000))
+    val_loader = DataLoader(pairing_set, batch_size=cfg.batch_size, shuffle=False, num_workers=0)
+    diagnostic_loader = DataLoader(diagnostic_set, batch_size=cfg.batch_size, shuffle=False, num_workers=0)
     val_splits = split_validation_set_kfold(val_loader.dataset, 10, cfg.run_seed)
     oracle_train_loader, actual_noise_rate = train_loader, 0.0
     if cfg.label_noise_rate > 0:
@@ -146,7 +142,7 @@ def main():
             pairs = pairing_methods[cfg.pairing_strategy]()
 
             if round_idx + 1 in args.probe_rounds:
-                probes.extend(probe_all(updated_models, registry, cfg, train_loader, test_loader, start, pairs, history, device, round_idx + 1))
+                probes.extend(probe_all(updated_models, registry, cfg, train_loader, diagnostic_loader, start, pairs, history, device, round_idx + 1))
                 save_json(probes, out_dir / 'probes.json')
 
             for (m1, id1), (m2, id2) in pairs:

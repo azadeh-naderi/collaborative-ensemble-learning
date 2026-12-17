@@ -27,3 +27,4 @@ Technical details and execution instructions: [EXPERIMENT_1B.md](EXPERIMENT_1B.m
 
 Pending. Add observed results and a brief interpretation after the HPC jobs finish.
 
+**December 17, 2026 update:** Experiment 1B jobs have not yet been submitted. Waiting for existing HPC jobs to finish. No new results available.

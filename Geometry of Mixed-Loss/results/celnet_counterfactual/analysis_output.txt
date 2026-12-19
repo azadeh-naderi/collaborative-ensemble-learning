@@ -1,6 +1,9 @@
 ==============================================================================================================
 RUNS
        policy  seed  rounds  learners  counterfactual  mean_learner_test  ensemble_test
+      AccDiff    42     220         9            True              80.43          82.47
+      AccDiff    43     220         9            True              81.96          83.66
+      AccDiff    44     220         9            True              80.26          82.20
   MWM_AccDiff    42     220         9            True              83.46          85.00
   MWM_AccDiff    43     220         9            True              83.03          84.47
   MWM_AccDiff    44     220         9            True              82.39          84.18
@@ -10,10 +13,96 @@ MWM_ClassDist    44     220         9            True              81.75        
 
 share of updates at the initial LR:
    policy         phase
+   AccDiff        ce       0.992
+                  kd       0.952
    MWM_AccDiff    ce       0.915
                   kd       0.979
    MWM_ClassDist  ce       0.953
                   kd       0.969
+
+==============================================================================================================
+POLICY AccDiff
+
+  [as in the CEL-Net logs: change per update by accuracy before it; CE vs KD updates are from DIFFERENT models and states]
+                   n      acc_change        drop_share        loss_change       
+   phase          ce   kd         ce     kd         ce     kd          ce     kd
+   pre_bin                                                                      
+   (0.0, 50.0]    50  176     12.990  3.065      0.000  0.239      -0.581 -0.014
+   (50.0, 60.0]   26   98      5.088  0.946      0.077  0.337      -0.176 -0.018
+   (60.0, 65.0]   34  120      3.362  0.410      0.088  0.442      -0.115 -0.004
+   (65.0, 70.0]   98  205      1.941  0.306      0.194  0.400      -0.066 -0.006
+   (70.0, 72.5]  112  246      1.832  0.030      0.223  0.480      -0.062  0.002
+   (72.5, 75.0]  176  484      0.174  0.146      0.438  0.448      -0.009 -0.003
+   (75.0, 77.5]  124  742     -0.354 -0.161      0.532  0.559       0.005  0.007
+   (77.5, 80.0]   37  408     -0.554 -0.027      0.622  0.515       0.013  0.001
+   (80.0, 82.5]    3  161     -2.780 -0.153      1.000  0.503       0.091  0.006
+
+  [COUNTERFACTUAL: each oracle CE update vs a KD epoch from the best peer, from the SAME state]
+   CE_minus_KD < 0 = CE did worse than KD would have; lossCE_minus_lossKD > 0 = CE raised val loss more;
+   cf_teacher_gap = counterfactual teacher accuracy minus student accuracy
+
+   all: n=660  d_CE +1.89  d_KD +3.14  CE-KD -1.24  CE worse in 73%  | loss CE -0.078 KD -0.113  | per-seed CE-KD: -1.27, -1.43, -1.03
+
+   [by accuracy before the CE update]
+                        n    d_CE   d_KD  CE_minus_KD  CE_worse_share  CE_drop_share  KD_drop_share  loss_CE  loss_KD  lossCE_minus_lossKD  cf_teacher_gap
+      pre_bin                                                                                                                                             
+      (0.0, 50.0]    50.0  12.990  9.595        3.395           0.220          0.000          0.000   -0.581   -0.497               -0.084          12.603
+      (50.0, 60.0]   26.0   5.088  3.834        1.255           0.231          0.077          0.038   -0.176   -0.210                0.034           6.030
+      (60.0, 65.0]   34.0   3.362  2.905        0.457           0.500          0.088          0.088   -0.115   -0.093               -0.022           4.970
+      (65.0, 70.0]   98.0   1.941  2.991       -1.050           0.643          0.194          0.031   -0.066   -0.087                0.021           4.608
+      (70.0, 72.5]  112.0   1.832  3.050       -1.218           0.777          0.223          0.080   -0.062   -0.090                0.028           4.536
+      (72.5, 75.0]  176.0   0.174  2.175       -2.001           0.830          0.438          0.080   -0.009   -0.064                0.054           3.702
+      (75.0, 77.5]  124.0  -0.354  2.199       -2.554           0.903          0.532          0.065    0.005   -0.066                0.070           3.600
+      (77.5, 80.0]   37.0  -0.554  2.712       -3.266           0.973          0.622          0.054    0.013   -0.089                0.102           3.838
+      (80.0, 82.5]    3.0  -2.780  0.287       -3.067           1.000          1.000          0.333    0.091   -0.027                0.118           1.633
+
+   [by round (20-round windows)]
+                  n    d_CE   d_KD  CE_minus_KD  CE_worse_share  CE_drop_share  KD_drop_share  loss_CE  loss_KD  lossCE_minus_lossKD  cf_teacher_gap
+      window                                                                                                                                        
+      1-20     60.0  11.870  8.721        3.149           0.217          0.000          0.000   -0.518   -0.438               -0.079          11.666
+      21-40    60.0   3.051  2.551        0.500           0.417          0.133          0.067   -0.106   -0.117                0.011           4.553
+      41-60    60.0   1.344  2.245       -0.900           0.600          0.267          0.100   -0.050   -0.063                0.013           4.156
+      61-80    60.0   0.907  2.185       -1.278           0.683          0.350          0.117   -0.037   -0.061                0.024           3.700
+      81-100   60.0   0.648  2.030       -1.381           0.750          0.383          0.117   -0.027   -0.065                0.038           3.389
+      101-120  60.0   0.899  2.452       -1.554           0.817          0.317          0.033   -0.031   -0.069                0.037           4.059
+      121-140  60.0   0.430  2.426       -1.996           0.833          0.500          0.083   -0.017   -0.076                0.059           3.802
+      141-160  60.0   0.549  2.485       -1.936           0.867          0.367          0.017   -0.019   -0.072                0.053           3.835
+      161-180  60.0   0.385  2.453       -2.068           0.917          0.383          0.050   -0.019   -0.076                0.056           3.661
+      181-200  60.0   0.656  3.639       -2.983           0.950          0.417          0.050   -0.024   -0.105                0.081           5.198
+      201-220  60.0   0.085  3.308       -3.223           0.967          0.517          0.050   -0.005   -0.105                0.099           4.652
+
+   [CE updates from >= 70%, per seed]
+                n   d_CE   d_KD  CE_minus_KD  CE_worse_share  CE_drop_share  KD_drop_share  loss_CE  loss_KD  lossCE_minus_lossKD  cf_teacher_gap
+      seed                                                                                                                                       
+      42    152.0  0.392  2.398       -2.007           0.842          0.421          0.092   -0.016   -0.075                0.059           3.734
+      43    140.0  0.162  2.493       -2.331           0.893          0.486          0.079   -0.008   -0.073                0.065           4.133
+      44    161.0  0.490  2.397       -1.907           0.820          0.391          0.056   -0.023   -0.069                0.046           3.793
+
+   [CE updates from >= 70%, by number of KD updates since the model's previous oracle CE update]
+                      n  mean_pre_acc   d_CE  CE_minus_KD  CE_worse_share  lossCE_minus_lossKD
+      kd_since_bin                                                                            
+      0-2           281        74.171  1.425       -1.881           0.840                0.053
+      3-4            21        73.696 -0.404       -1.430           0.857                0.030
+      5-7            42        74.003 -0.428       -1.803           0.786                0.048
+      8-12           74        74.505 -1.935       -2.630           0.878                0.069
+      13+            35        74.904 -1.990       -3.127           0.943                0.089
+      linear fit: CE_minus_KD = +17.72 -0.068 * KD_updates_since_last_CE (capped at 15) -0.263 * accuracy_before  (n=453)
+
+  [AFTER EACH CE UPDATE: the same model k of its own updates later (k=0 is the CE update), relative to just before the CE update]
+   all
+           n  acc_change  below_pre_CE  loss_change  loss_above_pre_CE  share_KD
+      k                                                                         
+      0  660       1.893         0.330       -0.078              0.323     0.000
+      1  656       3.283         0.143       -0.119              0.152     0.492
+      2  648       4.205         0.073       -0.152              0.080     0.708
+      3  642       4.556         0.051       -0.158              0.056     0.838
+   CE updates from >= 70%
+           n  acc_change  below_pre_CE  loss_change  loss_above_pre_CE  share_KD
+      k                                                                         
+      0  453       0.356         0.430       -0.016              0.408     0.000
+      1  449       1.718         0.203       -0.054              0.203     0.372
+      2  441       2.413         0.107       -0.073              0.116     0.660
+      3  435       2.666         0.069       -0.079              0.074     0.816
 
 ==============================================================================================================
 POLICY MWM_AccDiff
@@ -74,6 +163,16 @@ POLICY MWM_AccDiff
       42    180.0 -1.806 -0.129       -1.677           0.756          0.744          0.594    0.049    0.007                0.042           1.417
       43    176.0 -2.009 -0.316       -1.692           0.722          0.739          0.608    0.054    0.012                0.042           1.175
       44    180.0 -2.436 -0.220       -2.216           0.783          0.794          0.561    0.073    0.012                0.060           1.282
+
+   [CE updates from >= 70%, by number of KD updates since the model's previous oracle CE update]
+                      n  mean_pre_acc   d_CE  CE_minus_KD  CE_worse_share  lossCE_minus_lossKD
+      kd_since_bin                                                                            
+      0-2           380        78.152 -1.650       -1.584           0.724                0.041
+      3-4            59        77.663 -3.065       -2.656           0.864                0.072
+      5-7            30        77.745 -3.189       -2.381           0.833                0.065
+      8-12           27        77.213 -2.973       -2.204           0.704                0.053
+      13+            40        77.727 -3.332       -2.723           0.850                0.065
+      linear fit: CE_minus_KD = +16.27 -0.118 * KD_updates_since_last_CE (capped at 15) -0.228 * accuracy_before  (n=536)
 
   [AFTER EACH CE UPDATE: the same model k of its own updates later (k=0 is the CE update), relative to just before the CE update]
    all
@@ -150,6 +249,16 @@ POLICY MWM_ClassDist
       42    163.0 -1.486  0.406       -1.892           0.755          0.742          0.405    0.039   -0.013                0.052           1.946
       43    163.0 -1.909  0.307       -2.216           0.853          0.791          0.429    0.049   -0.009                0.058           1.793
       44    175.0 -1.611  0.275       -1.886           0.743          0.709          0.417    0.035   -0.007                0.043           1.697
+
+   [CE updates from >= 70%, by number of KD updates since the model's previous oracle CE update]
+                      n  mean_pre_acc   d_CE  CE_minus_KD  CE_worse_share  lossCE_minus_lossKD
+      kd_since_bin                                                                            
+      0-2           228        75.725 -1.114       -1.438           0.715                0.034
+      3-4           116        75.552 -1.816       -2.133           0.836                0.056
+      5-7            97        75.201 -2.120       -2.468           0.835                0.066
+      8-12           37        75.301 -3.366       -3.834           0.919                0.109
+      13+            23        75.491 -1.763       -1.873           0.739                0.033
+      linear fit: CE_minus_KD = +13.11 -0.138 * KD_updates_since_last_CE (capped at 15) -0.193 * accuracy_before  (n=501)
 
   [AFTER EACH CE UPDATE: the same model k of its own updates later (k=0 is the CE update), relative to just before the CE update]
    all

@@ -7,6 +7,8 @@
   3. Accumulation: slope of CE-KD on the number of intervening updates, with seed-bootstrap CIs (Section 3.4, Table 4).
   4. Training-label fit of the student before each oracle update (Section 4.1).
   5. Rotating peers: KD update outcome by teacher-minus-student accuracy (Section 6).
+  6. Pairing policies in CEL-Net: who receives the oracle update, per-round accuracy change after it, and
+     its decomposition into the KD gain from the same state plus CE - KD (Section 3.2, Table 3, Figure 1).
 
 Run from the repo root. Reads the per-update CSVs written by the analysis scripts and the raw CEL-Net logs.
 """
@@ -14,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import itertools
+import json
 import re
 from pathlib import Path
 
@@ -231,6 +234,98 @@ def rotating_peers(csv: Path):
         print(f"  CE update better than the KD counterfactual in {better:.0%} of {len(ce)} CE updates")
 
 
+def pairing_policies(root: Path):
+    """CEL-Net counterfactual runs under three pairing policies: who receives the oracle update, the raw accuracy
+    change after it round by round, and its decomposition raw = (KD gain from the same state) + (CE - KD).
+    Also writes one per-round table per policy to <root>/analysis/<policy>_ce_change_per_round.csv."""
+    header("6. PAIRING POLICIES (CEL-Net with the counterfactual, 220 rounds, 3 run seeds per policy)")
+    rows, finals = [], []
+    for path in sorted(root.glob("*/seed*/results.json")):
+        r = json.loads(path.read_text())
+        pol, seed = r["config"]["pairing_strategy"], r["config"]["run_seed"]
+        finals.append({"policy": pol, "seed": seed, "learner_test": np.mean(list(r["final_test_acc"].values())),
+                       "ensemble_test": r["ensemble_test_acc_logprob"]})
+        for e in r["updates"]:
+            if e["phase"] != "ce" or "cf_acc" not in e:
+                continue
+            accs = r["round_start_acc"][e["round"] - 1]
+            own = accs[str(e["student"])]
+            others = [v for k, v in accs.items() if int(k) != e["student"]]
+            rows.append({"policy": pol, "seed": seed, "round": e["round"], "pre_acc": e["pre_acc"],
+                         "rank": 1 + sum(v < own for v in others), "gap_to_mean": own - np.mean(list(accs.values())),
+                         "teacher_gap": e["cf_teacher_acc"] - e["pre_acc"],
+                         "raw": e["post_acc"] - e["pre_acc"], "kd_gain": e["cf_acc"] - e["pre_acc"],
+                         "ce_minus_kd": e["post_acc"] - e["cf_acc"]})
+    if not rows:
+        print(f"  no runs under {root}")
+        return
+    ev = pd.DataFrame(rows)
+    print("\n  rank of the oracle's student among the 9 learners at the start of the round (1 = lowest), share of rounds")
+    print(indent(ev.groupby("policy")["rank"].value_counts(normalize=True).unstack().fillna(0).round(2).to_string()))
+
+    hi = ev[ev["pre_acc"] >= 70]
+    print("\n  oracle updates from >= 70%: raw change after CE = KD gain from the same state + (CE - KD)")
+    print(indent(hi.groupby("policy").agg(
+        n=("raw", "size"), pre_acc=("pre_acc", "mean"), gap_to_mean=("gap_to_mean", "mean"),
+        teacher_gap=("teacher_gap", "mean"), raw=("raw", "mean"), raw_drop_share=("raw", lambda x: (x < 0).mean()),
+        kd_gain=("kd_gain", "mean"), ce_minus_kd=("ce_minus_kd", "mean"),
+        ce_worse_share=("ce_minus_kd", lambda x: (x < 0).mean())).round(3).to_string()))
+    print("  per seed, CE - KD from >= 70%:")
+    print(indent(hi.groupby(["policy", "seed"])["ce_minus_kd"].mean().unstack().round(2).to_string()))
+
+    hi = hi.assign(rank_group=pd.cut(hi["rank"], [0, 1, 3, 5, 9], labels=["lowest", "2-3", "4-5", "6-9"]))
+    print("\n  oracle updates from >= 70% by the student's rank")
+    print(indent(hi.groupby(["policy", "rank_group"], observed=True).agg(
+        n=("raw", "size"), raw=("raw", "mean"), kd_gain=("kd_gain", "mean"),
+        ce_minus_kd=("ce_minus_kd", "mean")).round(3).to_string()))
+
+    ev["bin"] = pd.cut(ev["pre_acc"], ACC_BINS)
+    print("\n  by accuracy before the update: raw change after CE, and CE - KD (share worse)")
+    print(indent(ev.groupby(["bin", "policy"], observed=True).agg(
+        n=("raw", "size"), raw=("raw", "mean"), raw_drop=("raw", lambda x: (x < 0).mean()),
+        ce_minus_kd=("ce_minus_kd", "mean"), ce_worse=("ce_minus_kd", lambda x: (x < 0).mean()))
+        .unstack("policy").round(2).to_string()))
+
+    ev["block"] = (ev["round"] - 1) // 20
+    out = root / "analysis"
+    out.mkdir(parents=True, exist_ok=True)
+    print("\n  per 20 rounds: mean raw change after CE (rounds with a negative 3-seed mean, of 20); KD gain; teacher gap")
+    blocks = []
+    for pol, d in ev.groupby("policy"):
+        per_round = d.pivot_table(index="round", columns="seed", values="raw")
+        pre = d.pivot_table(index="round", columns="seed", values="pre_acc")
+        table = pd.DataFrame({"round": per_round.index})
+        for s in per_round.columns:
+            table[f"seed{s}_acc_before"] = pre[s].values
+            table[f"seed{s}_change"] = per_round[s].values
+        table["mean_change"] = per_round.mean(axis=1).values
+        table["seeds_negative"] = (per_round < 0).sum(axis=1).values
+        table["cumulative_mean"] = table["mean_change"].cumsum()
+        table.round(3).to_csv(out / f"{pol.lower()}_ce_change_per_round.csv", index=False)
+        tb = table.assign(block=(table["round"] - 1) // 20)
+        for b, g in d.groupby("block"):
+            t = tb[tb["block"] == b]
+            blocks.append({"policy": pol, "block": b, "rounds": f"{20 * b + 1}-{20 * b + 20}",
+                           "raw": g["raw"].mean(), "negative_rounds": int((t["mean_change"] < 0).sum()),
+                           "kd_gain": g["kd_gain"].mean(), "teacher_gap": g["teacher_gap"].mean(),
+                           "cumulative_at_end": t["cumulative_mean"].iloc[-1]})
+        late = per_round.loc[101:]
+        print(f"   {pol}: cumulative (Oracle gain, 3-seed mean) {table['cumulative_mean'].iloc[-1]:+.1f}; "
+              f"rounds 101-220 per seed " + ", ".join(f"{late[s].sum():+.1f}" for s in late.columns) +
+              "; cumulative peaks at round " + ", ".join(str(int(per_round[s].cumsum().idxmax()))
+                                                         for s in per_round.columns))
+    bt = pd.DataFrame(blocks)
+    for col in ("raw", "negative_rounds", "kd_gain", "teacher_gap", "cumulative_at_end"):
+        print(f"\n   [{col}]")
+        tab = bt.pivot(index=["block", "rounds"], columns="policy", values=col).droplevel("block")
+        print(indent(indent(tab.round(2).to_string())))
+    fin = pd.DataFrame(finals)
+    print("\n  final test accuracy (mean of the 9 learners) and of their ensemble, per seed")
+    print(indent(fin.pivot(index="seed", columns="policy", values="learner_test").round(2).to_string()))
+    print(indent(fin.groupby("policy")[["learner_test", "ensemble_test"]].mean().round(2).to_string()))
+    print(f"  wrote per-round tables to {out}")
+
+
 def indent(text: str) -> str:
     return "   " + text.replace("\n", "\n   ")
 
@@ -249,6 +344,7 @@ def main():
     hi = controlled(ev, args.reps, rng)
     training_fit(hi)
     rotating_peers(RESULTS / "switch_peers/analysis/updates.csv")
+    pairing_policies(RESULTS / "celnet_counterfactual")
 
 
 if __name__ == "__main__":

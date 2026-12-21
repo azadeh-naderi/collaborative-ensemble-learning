@@ -28,3 +28,15 @@ Technical details and execution instructions: [EXPERIMENT_1B.md](EXPERIMENT_1B.m
 Pending. Add observed results and a brief interpretation after the HPC jobs finish.
 
 **December 17, 2026 update:** Experiment 1B jobs have not yet been submitted. Waiting for existing HPC jobs to finish. No new results available.
+
+**December 19, 2026:** Pilot jobs submitted (SLURM array 1797474, tasks 0 and 3).
+
+**December 21, 2026 — Pilot results:** Both policies produced 54 probe observations each (seed 42). Mean accuracy gains in percentage points:
+
+| Policy | CE | KD | Mixed | Scaled CE | CE minus KD | Mixed minus scaled CE | CE hurts / KD helps |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| AccDiff | 1.303704 | 0.299259 | 1.447407 | 5.765185 | 1.004444 | -4.317778 | 9.26% |
+| MWM_AccDiff | 0.029630 | 0.020741 | 1.028148 | 4.971852 | 0.008889 | -3.943704 | 12.96% |
+
+Scaled CE gives the largest mean immediate gain under both policies. Mixed loss improves over standard CE but underperforms scaled CE, motivating investigation of CE update magnitude and optimizer effects. These are single-seed aggregate results, not evidence of a confirmed mechanism. Accuracy-conditioned analysis and replication remain pending. Source: HPC analyze_all.py console output supplied by researcher; raw JSON/CSV and SLURM exit status not yet verified.
+

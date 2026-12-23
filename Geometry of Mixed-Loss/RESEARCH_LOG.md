@@ -5,7 +5,7 @@
 ## Experiment 1B — All-Learner Counterfactual CE vs. KD
 
 **Date:** December 16, 2026  
-**Status:** Implemented; awaiting HPC execution.
+**Status:** Six runs finished; detailed analysis pending.
 
 ### Experiment
 
@@ -28,3 +28,40 @@ Technical details and execution instructions: [EXPERIMENT_1B.md](EXPERIMENT_1B.m
 Pending. Add observed results and a brief interpretation after the HPC jobs finish.
 
 **December 17, 2026 update:** Experiment 1B jobs have not yet been submitted. Waiting for existing HPC jobs to finish. No new results available.
+
+**December 19, 2026:** Pilot jobs submitted (SLURM array 1797474, tasks 0 and 3).
+
+**December 21, 2026 — Pilot results:** Both policies produced 54 probe observations each (seed 42). Mean accuracy gains in percentage points:
+
+| Policy | CE | KD | Mixed | Scaled CE | CE minus KD | Mixed minus scaled CE | CE hurts / KD helps |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| AccDiff | 1.303704 | 0.299259 | 1.447407 | 5.765185 | 1.004444 | -4.317778 | 9.26% |
+| MWM_AccDiff | 0.029630 | 0.020741 | 1.028148 | 4.971852 | 0.008889 | -3.943704 | 12.96% |
+
+Scaled CE gives the largest mean immediate gain under both policies. Mixed loss improves over standard CE but underperforms scaled CE, motivating investigation of CE update magnitude and optimizer effects. These are single-seed aggregate results, not evidence of a confirmed mechanism. Accuracy-conditioned analysis and replication remain pending. Source: HPC analyze_all.py console output supplied by researcher; raw JSON/CSV and SLURM exit status not yet verified.
+
+**December 23, 2026 — Full results:** Remaining SLURM array 1801488 tasks 1,2,4,5 completed with exit code 0. All six runs produced 54 probes each (324 total). Accuracy gains in percentage points, from researcher-supplied analysis output:
+
+| Policy | Seed | CE | KD | Mixed | Scaled CE | CE minus KD | Mixed minus scaled | CE hurts / KD helps | n |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| AccDiff | 42 | 1.303704 | 0.299259 | 1.447407 | 5.765185 | 1.004444 | -4.317778 | 0.092593 | 54 |
+| AccDiff | 43 | -0.596296 | 0.071111 | 0.954074 | 4.904444 | -0.667407 | -3.950370 | 0.203704 | 54 |
+| AccDiff | 44 | -0.004444 | 0.436296 | 1.153333 | 4.845185 | -0.440741 | -3.691852 | 0.185185 | 54 |
+| MWM_AccDiff | 42 | 0.029630 | 0.020741 | 1.028148 | 4.971852 | 0.008889 | -3.943704 | 0.129630 | 54 |
+| MWM_AccDiff | 43 | -0.805926 | -0.359259 | 0.561481 | 4.834815 | -0.446667 | -4.273333 | 0.148148 | 54 |
+| MWM_AccDiff | 44 | 0.114074 | 0.131852 | 1.082963 | 4.988148 | -0.017778 | -3.905185 | 0.166667 | 54 |
+
+Mean gains (CE, KD, mixed, scaled CE): AccDiff (+0.234, +0.269, +1.185, +5.172); MWM_AccDiff (-0.221, -0.069, +0.891, +4.932). Scaled CE has the highest mean gain in every run. The pilot policy contrast is less consistent across seeds. Retaining KL is not necessary for the observed aggregate improvement; update magnitude and optimizer effects warrant investigation. These aggregate results do not establish the mechanism, late-stage effects, or long-term benefit. Next: inspect raw probes by accuracy, rank, LR, round and selection, and compare with existing LR controls before designing new experiments. Raw HPC JSON/CSV not yet archived in GitHub.
+
+## Experiment 1C — CE Scaling vs. Learning Rate and Momentum
+
+**Date:** December 23, 2026
+**Status:** Implemented; tests and execution pending.
+
+### Experiment
+
+Repeat the 1B protocol with standard CE, scaled CE, low-LR CE, each with inherited momentum or reset momentum, plus KD, zero CE, no update, and an SGD equivalence control (scaled CE with momentum buffer and weight decay also scaled by 0.1). Compare immediate accuracy/loss gains and gradient norms, actual step norms and epoch displacement. This separates loss scaling from LR and inherited optimizer effects. Same policies, seeds and probe rounds as 1B. New runs regenerate checkpoints; exact cross-experiment trajectory equivalence is not established.
+
+### Results
+
+Pending.

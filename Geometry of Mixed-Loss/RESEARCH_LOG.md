@@ -52,3 +52,16 @@ Scaled CE gives the largest mean immediate gain under both policies. Mixed loss 
 | MWM_AccDiff | 44 | 0.114074 | 0.131852 | 1.082963 | 4.988148 | -0.017778 | -3.905185 | 0.166667 | 54 |
 
 Mean gains (CE, KD, mixed, scaled CE): AccDiff (+0.234, +0.269, +1.185, +5.172); MWM_AccDiff (-0.221, -0.069, +0.891, +4.932). Scaled CE has the highest mean gain in every run. The pilot policy contrast is less consistent across seeds. Retaining KL is not necessary for the observed aggregate improvement; update magnitude and optimizer effects warrant investigation. These aggregate results do not establish the mechanism, late-stage effects, or long-term benefit. Next: inspect raw probes by accuracy, rank, LR, round and selection, and compare with existing LR controls before designing new experiments. Raw HPC JSON/CSV not yet archived in GitHub.
+
+## Experiment 1C — CE Scaling vs. Learning Rate and Momentum
+
+**Date:** December 23, 2026
+**Status:** Implemented; tests and execution pending.
+
+### Experiment
+
+Repeat the 1B protocol with standard CE, scaled CE, low-LR CE, each with inherited momentum or reset momentum, plus KD, zero CE, no update, and an SGD equivalence control (scaled CE with momentum buffer and weight decay also scaled by 0.1). Compare immediate accuracy/loss gains and gradient norms, actual step norms and epoch displacement. This separates loss scaling from LR and inherited optimizer effects. Same policies, seeds and probe rounds as 1B. New runs regenerate checkpoints; exact cross-experiment trajectory equivalence is not established.
+
+### Results
+
+Pending.

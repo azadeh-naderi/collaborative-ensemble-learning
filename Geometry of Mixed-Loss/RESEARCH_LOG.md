@@ -74,3 +74,34 @@ Pending.
 | MWM_AccDiff | 0.029630 | 4.971852 | 5.086667 | 5.104444 | 5.108148 | -0.125926 | 5.095556 | -14.413333 | 0.020741 | 0 |
 
 Scaled CE and low-LR CE yield similar gains, including after momentum reset. SGD equivalence mean gain differences are -0.005926 and +0.008889 pp. Zero CE substantially degrades accuracy. Pilot supports sensitivity to CE update strength rather than inherited momentum as the primary explanation, but does not establish a mechanism or KD specificity. Replication and accuracy-conditioned/norm analysis pending. Source: researcher-supplied console summary; raw files and SLURM exit status not independently verified.
+
+**December 25, 2026 — Pilot optimization measurements (seed 42):** Mean values across 54 probes per policy. Step norm is actual parameter movement per minibatch; displacement is net parameter movement over one epoch. Loss change is diagnostic CE after minus before.
+
+| Policy | Branch | Gradient norm | Step norm | Displacement | Loss change |
+|---|---|---:|---:|---:|---:|
+| AccDiff | CE | 1.247716 | 0.249362 | 17.340143 | -0.036561 |
+| AccDiff | Scaled CE | 0.118624 | 0.027772 | 4.646346 | -0.180566 |
+| AccDiff | Low LR | 1.156773 | 0.024327 | 3.138842 | -0.182564 |
+| AccDiff | Scaled reset | 0.117651 | 0.025084 | 4.414770 | -0.182513 |
+| AccDiff | Low LR reset | 1.156451 | 0.024231 | 3.135880 | -0.182633 |
+| AccDiff | CE reset | 1.246802 | 0.248328 | 17.283657 | -0.023837 |
+| AccDiff | SGD equivalent | 0.115674 | 0.024327 | 3.138883 | -0.182581 |
+| AccDiff | Zero CE | 0 | 0.007479 | 3.860666 | +0.470452 |
+| AccDiff | KD | 0.650706 | 0.122009 | 8.638120 | -0.009713 |
+| AccDiff | None | 0 | 0 | 0 | 0 |
+| MWM_AccDiff | CE | 1.246540 | 0.247894 | 17.192093 | +0.001398 |
+| MWM_AccDiff | Scaled CE | 0.119920 | 0.028326 | 4.873895 | -0.156328 |
+| MWM_AccDiff | Low LR | 1.165098 | 0.024074 | 2.965160 | -0.159605 |
+| MWM_AccDiff | Scaled reset | 0.118339 | 0.024847 | 4.498673 | -0.159937 |
+| MWM_AccDiff | Low LR reset | 1.164621 | 0.023939 | 2.959076 | -0.159839 |
+| MWM_AccDiff | CE reset | 1.247347 | 0.247015 | 17.156885 | +0.006690 |
+| MWM_AccDiff | SGD equivalent | 0.116512 | 0.024075 | 2.965446 | -0.159689 |
+| MWM_AccDiff | Zero CE | 0 | 0.008562 | 4.361164 | +0.578486 |
+| MWM_AccDiff | KD | 0.627634 | 0.149158 | 10.437264 | +0.003048 |
+| MWM_AccDiff | None | 0 | 0 | 0 | 0 |
+
+Initial inherited momentum norms: 2.709695 (AccDiff), 3.578409 (MWM_AccDiff); reset branches have zero initial momentum and equivalence branches scale these norms by 0.1.
+
+Interpretation: low-LR CE retains a large raw gradient but reduces actual step size by roughly tenfold, improving both accuracy and diagnostic loss similarly to scaled CE. This supports update-strength sensitivity rather than raw gradient magnitude alone. Zero CE degrades performance despite smaller steps, so smaller movement is not universally beneficial. The mechanism and specificity to KD remain unresolved.
+
+Remaining four runs submitted December 25 (SLURM array 1821957, tasks 1, 2, 4, 5; seeds 43 and 44 for both policies), reported running. Full replication pending. Source: researcher-supplied seed.csv and queue output; raw per-probe files not yet archived.

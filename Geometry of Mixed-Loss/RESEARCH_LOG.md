@@ -65,3 +65,12 @@ Repeat the 1B protocol with standard CE, scaled CE, low-LR CE, each with inherit
 ### Results
 
 Pending.
+
+**December 24, 2026 — Experiment 1C pilot results:** SLURM array 1811341, tasks 0 and 3; seed 42, 54 probes per policy. Mean accuracy gains (percentage points):
+
+| Policy | CE | Scaled CE | Low LR | Scaled reset | Low LR reset | CE reset | SGD equivalent | Zero CE | KD | None |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| AccDiff | 1.303704 | 5.765185 | 5.809630 | 5.854074 | 5.831852 | 0.904444 | 5.803704 | -12.181481 | 0.299259 | 0 |
+| MWM_AccDiff | 0.029630 | 4.971852 | 5.086667 | 5.104444 | 5.108148 | -0.125926 | 5.095556 | -14.413333 | 0.020741 | 0 |
+
+Scaled CE and low-LR CE yield similar gains, including after momentum reset. SGD equivalence mean gain differences are -0.005926 and +0.008889 pp. Zero CE substantially degrades accuracy. Pilot supports sensitivity to CE update strength rather than inherited momentum as the primary explanation, but does not establish a mechanism or KD specificity. Replication and accuracy-conditioned/norm analysis pending. Source: researcher-supplied console summary; raw files and SLURM exit status not independently verified.

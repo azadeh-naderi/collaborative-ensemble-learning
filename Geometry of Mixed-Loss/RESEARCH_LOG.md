@@ -105,3 +105,5 @@ Initial inherited momentum norms: 2.709695 (AccDiff), 3.578409 (MWM_AccDiff); re
 Interpretation: low-LR CE retains a large raw gradient but reduces actual step size by roughly tenfold, improving both accuracy and diagnostic loss similarly to scaled CE. This supports update-strength sensitivity rather than raw gradient magnitude alone. Zero CE degrades performance despite smaller steps, so smaller movement is not universally beneficial. The mechanism and specificity to KD remain unresolved.
 
 Remaining four runs submitted December 25 (SLURM array 1821957, tasks 1, 2, 4, 5; seeds 43 and 44 for both policies), reported running. Full replication pending. Source: researcher-supplied seed.csv and queue output; raw per-probe files not yet archived.
+
+**December 27, 2026:** All six Experiment 1C result folders are available. Complete results analysis is pending.

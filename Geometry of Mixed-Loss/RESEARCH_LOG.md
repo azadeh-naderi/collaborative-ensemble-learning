@@ -137,3 +137,16 @@ Accuracy-conditioned pooled means (weighted by probe count):
 | (85,90] | 2 | -0.260 | 0.660 | 0.480 | 0.000 |
 
 Interpretation: smaller CE updates improve immediate diagnostic accuracy and loss, including at 75–85% pre-accuracy. Low LR preserves most raw gradient magnitude while reducing actual step size about tenfold. This supports update-strength sensitivity, not a demonstrated geometric mechanism. Accuracy and scheduler stage are confounded; extreme bins are sparse. Seed-level replication is descriptive, not 324 independent replicates. Next: LR response curve with matched CE-trained controls to test KD specificity; later test sustained interventions and final accuracy. No new GPU experiment initiated.
+
+## Experiment 1D — Learning-rate sensitivity across training histories
+
+**Date:** December 28, 2026
+**Status:** Implemented; runtime validation pending.
+
+### Experiment
+
+Compare conventional CE-only training with CEL-Net AccDiff and MWM_AccDiff on CIFAR-10/ResNet-18, seeds 42–44. At checkpoints, clone models and apply one true-label CE epoch at absolute LRs 0.001, 0.0025, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, resetting inherited momentum in every probe while retaining SGD momentum coefficient and weight decay. Use matched augmented batches within each checkpoint and the same diagnostic split as 1C. CEL-Net probes all nine learners at the original six rounds; CE-only probes one independent model per seed before epochs 5,10,15,20,30,40,50,75,100,120,150,180,220. Compare gain, loss and displacement within overlapping accuracy, prior update-count and historical LR strata. Unequal checkpoint sampling and training trajectories limit causal claims; fixed-teacher KD and matched-history intervention are deferred. No runtime tests yet.
+
+### Results
+
+Pending.

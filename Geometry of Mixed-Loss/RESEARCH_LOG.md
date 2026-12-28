@@ -56,7 +56,7 @@ Mean gains (CE, KD, mixed, scaled CE): AccDiff (+0.234, +0.269, +1.185, +5.172);
 ## Experiment 1C — CE Scaling vs. Learning Rate and Momentum
 
 **Date:** December 23, 2026
-**Status:** Implemented; tests and execution pending.
+**Status:** Six runs completed and aggregate results analyzed.
 
 ### Experiment
 
@@ -107,3 +107,33 @@ Interpretation: low-LR CE retains a large raw gradient but reduces actual step s
 Remaining four runs submitted December 25 (SLURM array 1821957, tasks 1, 2, 4, 5; seeds 43 and 44 for both policies), reported running. Full replication pending. Source: researcher-supplied seed.csv and queue output; raw per-probe files not yet archived.
 
 **December 27, 2026:** All six Experiment 1C result folders are available. Complete results analysis is pending.
+
+**December 28, 2026 — Full Experiment 1C analysis:** Retrieved seed.csv and accuracy.csv from main, results/optimizer_counterfactual/analysis. Six runs, 54 probes each (324 total). Mean accuracy gains (pp):
+
+| Branch | AccDiff | MWM_AccDiff |
+|---|---:|---:|
+| CE | 0.234 | -0.221 |
+| Scaled CE | 5.172 | 4.932 |
+| Low LR | 5.270 | 5.030 |
+| Scaled reset | 5.276 | 5.064 |
+| Low LR reset | 5.274 | 5.055 |
+| CE reset | 0.044 | -0.369 |
+| SGD equivalent | 5.261 | 5.041 |
+| Zero CE | -12.393 | -13.436 |
+| KD | 0.269 | -0.069 |
+| None | 0 | 0 |
+
+Pooled optimization measurements: CE vs low LR raw gradient norm 1.245 vs 1.164, mean step norm 0.245431 vs 0.023906, epoch displacement 17.082 vs 3.017, diagnostic loss change -0.00185 vs -0.16862. Scaled CE step norm 0.027795 and loss change -0.16628. Low LR outperforms CE in all six runs; mean gain 5.150 vs 0.007 pp. Momentum reset does not remove the benefit. SGD equivalence mean gain 5.151 pp. Zero CE mean gain -12.914 pp.
+
+Accuracy-conditioned pooled means (weighted by probe count):
+
+| Pre-accuracy (%) | n | CE | Scaled CE | Low LR | KD |
+|---|---:|---:|---:|---:|---:|
+| (60,65] | 1 | 9.000 | 14.120 | 15.000 | 5.920 |
+| (65,70] | 44 | 0.957 | 6.990 | 7.145 | 0.681 |
+| (70,75] | 140 | 0.187 | 5.884 | 5.969 | 0.034 |
+| (75,80] | 97 | -0.545 | 4.708 | 4.816 | -0.085 |
+| (80,85] | 40 | -0.545 | 0.831 | 0.886 | 0.000 |
+| (85,90] | 2 | -0.260 | 0.660 | 0.480 | 0.000 |
+
+Interpretation: smaller CE updates improve immediate diagnostic accuracy and loss, including at 75–85% pre-accuracy. Low LR preserves most raw gradient magnitude while reducing actual step size about tenfold. This supports update-strength sensitivity, not a demonstrated geometric mechanism. Accuracy and scheduler stage are confounded; extreme bins are sparse. Seed-level replication is descriptive, not 324 independent replicates. Next: LR response curve with matched CE-trained controls to test KD specificity; later test sustained interventions and final accuracy. No new GPU experiment initiated.

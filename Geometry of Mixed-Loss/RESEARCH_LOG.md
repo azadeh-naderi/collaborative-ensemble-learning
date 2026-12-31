@@ -150,3 +150,18 @@ Compare conventional CE-only training with CEL-Net AccDiff and MWM_AccDiff on CI
 ### Results
 
 Pending.
+
+**December 31, 2026 — Experiment 1D results:** Nine original jobs completed; seed summaries contain 54 checkpoints per CEL-Net run and 13 per CE-only run. Mean immediate accuracy gain (pp), equally weighted seeds:
+
+| Probe LR | AccDiff | CE-only | MWM_AccDiff |
+|---:|---:|---:|---:|
+| .001 | 3.6314 | 3.9190 | 3.5570 |
+| .0025 | 4.3869 | 4.4708 | 4.2580 |
+| .005 | 4.8896 | 4.7744 | 4.7168 |
+| .01 | 5.3030 | 4.9559 | 4.9973 |
+| .02 | 5.1857 | 4.5754 | 4.8864 |
+| .05 | 2.8990 | 2.8133 | 2.6523 |
+| .1 | -0.8847 | -0.8174 | -1.3719 |
+| .2 | -6.1390 | -8.0256 | -6.5956 |
+
+All histories peak at .01 among tested rates; CE-only also degrades at high LR. At .01 diagnostic loss changes are -.1738, -.1504, -.1633; at .2 they are +.2000, +.2180, +.2224 respectively. Displacement increases with LR. Aggregate sensitivity is not unique to KD. Exploratory matched strata (80–85% accuracy, 100–119 prior updates, historical LR .1) show seed-mean gain at probe LR .1 of -.533 CE-only vs -4.382 MWM, but only three and seven checkpoints respectively. Unequal sampling and observational matching preclude causal conclusions. Next: fork identical checkpoints into controlled supervision histories.
